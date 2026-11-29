@@ -579,7 +579,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           hint: 'Contoh: Ahmad Fauzi',
                           icon: Icons.person_outline_rounded,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         _buildInputField(
                           controller: _phoneController,
                           label: 'Nomor WhatsApp / HP *',
@@ -587,7 +587,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           icon: Icons.phone_outlined,
                           keyboardType: TextInputType.phone,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         _buildInputField(
                           controller: _addressController,
                           label: 'Alamat Lengkap Pengiriman *',
@@ -595,7 +595,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           icon: Icons.home_outlined,
                           maxLines: 3,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         _buildInputField(
                           controller: _notesController,
                           label: 'Catatan untuk Penjual / Kurir',
@@ -654,19 +654,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         padding: const EdgeInsets.all(14),
                         children: [
                           // Dropdown Kecamatan
+                          Text(
+                            'Pilih Kecamatan Pengiriman *',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
                           DropdownButtonFormField<String>(
                             value: districts.containsKey(_selectedDistrict) ? _selectedDistrict : null,
                             dropdownColor: context.surfaceElevated,
                             style: TextStyle(color: context.textPrimary, fontSize: 13.5),
                             decoration: InputDecoration(
-                              labelText: 'Pilih Kecamatan Pengiriman *',
-                              labelStyle: TextStyle(color: context.textSecondary),
-                              prefixIcon: const Icon(Icons.location_city_rounded, color: Color(0xFF059669), size: 20),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              hintText: 'Pilih kecamatan pengiriman',
+                              hintStyle: TextStyle(color: context.textMuted, fontSize: 12.5),
+                              prefixIcon: const Icon(Icons.location_city_rounded, color: Color(0xFF059669), size: 19),
+                              prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide(color: context.border),
+                              ),
+                              focusedBorder: const OutlineInputBorder(
+                                borderRadius: BorderRadius.all(Radius.circular(12)),
+                                borderSide: BorderSide(color: Color(0xFF059669), width: 1.5),
                               ),
                               filled: true,
                               fillColor: context.isDark ? AppTheme.darkSurface : const Color(0xFFF8FAFC),
@@ -1325,31 +1339,44 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
   }) {
-    return TextFormField(
-      controller: controller,
-      maxLines: maxLines,
-      keyboardType: keyboardType,
-      style: TextStyle(fontSize: 13.5, color: context.textPrimary),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(color: context.textSecondary),
-        hintText: hint,
-        hintStyle: TextStyle(color: context.textMuted, fontSize: 12),
-        prefixIcon: Icon(icon, color: context.textSecondary, size: 20),
-        alignLabelWithHint: maxLines > 1,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: context.border),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: context.textPrimary,
+          ),
         ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: Color(0xFF059669), width: 1.5),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: controller,
+          minLines: 1,
+          maxLines: maxLines,
+          keyboardType: keyboardType,
+          style: TextStyle(fontSize: 13.5, color: context.textPrimary),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: TextStyle(color: context.textMuted, fontSize: 12.5),
+            prefixIcon: Icon(icon, color: context.textSecondary, size: 19),
+            prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: context.border),
+            ),
+            focusedBorder: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+              borderSide: BorderSide(color: Color(0xFF059669), width: 1.5),
+            ),
+            filled: true,
+            fillColor: context.isDark ? AppTheme.darkSurface : const Color(0xFFF8FAFC),
+          ),
         ),
-        filled: true,
-        fillColor: context.isDark ? AppTheme.darkSurface : const Color(0xFFF8FAFC),
-      ),
+      ],
     );
   }
 

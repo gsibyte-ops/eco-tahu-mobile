@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import '../config/app_config.dart';
 
 class OrderItem {
   final int id;
@@ -32,6 +33,17 @@ class OrderItem {
     final int unitPrice = parseToInt(json['harga_satuan'] ?? json['harga'] ?? json['price']);
     final int itemQty = parseToInt(json['jumlah'] ?? json['qty'] ?? 1);
 
+    final dynamic rawImg = json['gambar_url'] ??
+        json['gambar'] ??
+        json['image'] ??
+        (json['item'] is Map
+            ? (json['item']['gambar_url'] ?? json['item']['gambar'])
+            : null);
+    final String? resolvedImage =
+        (rawImg != null && rawImg.toString().trim().isNotEmpty)
+            ? AppConfig.fileUrl(rawImg.toString())
+            : null;
+
     return OrderItem(
       id: parseToInt(json['id']),
       itemId: parseToInt(json['item_id'] ?? json['itemId'] ?? json['produk_id']),
@@ -40,7 +52,7 @@ class OrderItem {
       qty: itemQty > 0 ? itemQty : 1,
       price: unitPrice,
       subtotal: parseToInt(json['subtotal'] ?? (unitPrice * (itemQty > 0 ? itemQty : 1))),
-      image: json['gambar'] ?? json['image'] ?? (json['item'] != null ? json['item']['gambar'] : null),
+      image: resolvedImage,
     );
   }
 

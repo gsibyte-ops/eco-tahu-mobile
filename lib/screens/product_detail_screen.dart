@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/product.dart';
 import '../models/review_model.dart';
@@ -23,13 +24,58 @@ class ProductDetailScreen extends StatefulWidget {
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final ApiService _apiService = ApiService();
+  final TextEditingController _qtyController = TextEditingController(text: '1');
   List<ReviewModel> _reviews = [];
   bool _isLoadingReviews = true;
+  int _qty = 1;
 
   @override
   void initState() {
     super.initState();
+    if (widget.product.stok <= 0) {
+      _qty = 0;
+      _qtyController.text = '0';
+    }
     _fetchReviews();
+  }
+
+  @override
+  void dispose() {
+    _qtyController.dispose();
+    super.dispose();
+  }
+
+  void _applyQty(int nextQty, {bool syncText = true}) {
+    final maxStok = widget.product.stok;
+    if (maxStok <= 0) {
+      setState(() {
+        _qty = 0;
+        if (syncText) _qtyController.text = '0';
+      });
+      return;
+    }
+    final clamped = nextQty < 1 ? 1 : (nextQty > maxStok ? maxStok : nextQty);
+    setState(() {
+      _qty = clamped;
+      if (syncText) {
+        _qtyController.value = TextEditingValue(
+          text: '$clamped',
+          selection: TextSelection.collapsed(offset: '$clamped'.length),
+        );
+      }
+    });
+  }
+
+  int _commitQtyFromField() {
+    final maxStok = widget.product.stok;
+    if (maxStok <= 0) {
+      _applyQty(0);
+      return 0;
+    }
+    final parsed = int.tryParse(_qtyController.text.replaceAll(RegExp(r'[^0-9]'), ''));
+    final resolved = (parsed == null || parsed < 1) ? 1 : (parsed > maxStok ? maxStok : parsed);
+    _applyQty(resolved);
+    return resolved;
   }
 
   Future<void> _fetchReviews() async {
@@ -164,7 +210,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                 // 2. PRODUCT INFO CONTAINER
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 145),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -564,68 +610,169 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                     ],
                   ),
-                  child: Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Kolom Harga
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Harga',
-                              style: TextStyle(fontSize: 11, color: context.textSecondary, fontWeight: FontWeight.w500),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Harga',
+                            style: TextStyle(fontSize: 11.5, color: context.textSecondary, fontWeight: FontWeight.w600),
+                          ),
+                          Text(
+                            product.price,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: context.brandGreen,
                             ),
-                            Text(
-                              product.price,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: context.brandGreen,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Container(
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: context.isDark ? AppTheme.darkSurface : const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(13),
+                              border: Border.all(color: context.border, width: 1.2),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                InkWell(
+                                  onTap: product.stok <= 0 ? null : () => _applyQty(_qty - 1),
+                                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(12)),
+                                  child: SizedBox(
+                                    width: 34,
+                                    height: 46,
+                                    child: Icon(
+                                      Icons.remove_rounded,
+                                      size: 18,
+                                      color: product.stok <= 0 ? context.textMuted : context.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 44,
+                                  child: TextField(
+                                    controller: _qtyController,
+                                    enabled: product.stok > 0,
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.center,
+                                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                    onChanged: (val) {
+                                      if (val.isEmpty) return;
+                                      final parsed = int.tryParse(val);
+                                      if (parsed != null) {
+                                        final clamped = parsed > product.stok ? product.stok : parsed;
+                                        if (clamped != parsed) {
+                                          _qtyController.value = TextEditingValue(
+                                            text: '$clamped',
+                                            selection: TextSelection.collapsed(offset: '$clamped'.length),
+                                          );
+                                        }
+                                        setState(() => _qty = clamped < 1 ? 1 : clamped);
+                                      }
+                                    },
+                                    onSubmitted: (_) => _commitQtyFromField(),
+                                    onEditingComplete: () {
+                                      _commitQtyFromField();
+                                      FocusScope.of(context).unfocus();
+                                    },
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: context.textPrimary,
+                                    ),
+                                    decoration: const InputDecoration(
+                                      border: InputBorder.none,
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                  ),
+                                ),
+                                InkWell(
+                                  onTap: product.stok <= 0 ? null : () => _applyQty(_qty + 1),
+                                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
+                                  child: SizedBox(
+                                    width: 34,
+                                    height: 46,
+                                    child: Icon(
+                                      Icons.add_rounded,
+                                      size: 18,
+                                      color: product.stok <= 0 ? context.textMuted : context.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: SizedBox(
+                              height: 46,
+                              child: ElevatedButton.icon(
+                                onPressed: product.stok <= 0
+                                    ? null
+                                    : () async {
+                                        FocusScope.of(context).unfocus();
+                                        final qtyToAdd = _commitQtyFromField();
+                                        if (qtyToAdd <= 0) return;
+                                        final canProceed = await AuthGuard.requireAuth(
+                                          context,
+                                          actionMessage: 'menambahkan produk ke keranjang belanja',
+                                        );
+                                        if (!canProceed || !context.mounted) return;
+
+                                        Provider.of<CartProvider>(context, listen: false).addToCart(product, qty: qtyToAdd);
+                                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text('$qtyToAdd × ${product.name} masuk ke keranjang!'),
+                                            backgroundColor: const Color(0xFF059669),
+                                            behavior: SnackBarBehavior.floating,
+                                            duration: const Duration(seconds: 2),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            action: SnackBarAction(
+                                              label: 'Lihat',
+                                              textColor: Colors.white,
+                                              onPressed: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(builder: (context) => const CartScreen()),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                icon: Icon(
+                                  product.stok <= 0 ? Icons.block_rounded : Icons.add_shopping_cart_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  product.stok <= 0 ? 'Stok Habis' : 'Tambah ke Keranjang',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF059669),
+                                  foregroundColor: Colors.white,
+                                  disabledBackgroundColor: context.isDark ? Colors.grey.shade800 : const Color(0xFFCBD5E1),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                  elevation: 3,
+                                  shadowColor: const Color(0xFF059669).withValues(alpha: 0.4),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-
-                      // Tombol Beli / Tambah
-                      ElevatedButton.icon(
-                        onPressed: () async {
-                          final canProceed = await AuthGuard.requireAuth(
-                            context,
-                            actionMessage: 'menambahkan produk ke keranjang belanja',
-                          );
-                          if (!canProceed || !context.mounted) return;
-
-                          Provider.of<CartProvider>(context, listen: false).addToCart(product);
-                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('${product.name} masuk ke keranjang!'),
-                              backgroundColor: const Color(0xFF059669),
-                              behavior: SnackBarBehavior.floating,
-                              duration: const Duration(seconds: 2),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                          );
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (context) => const CartScreen()),
-                          );
-                        },
-                        icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
-                        label: const Text(
-                          'Beli Sekarang',
-                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF059669),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-                          elevation: 3,
-                          shadowColor: const Color(0xFF059669).withValues(alpha: 0.4),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

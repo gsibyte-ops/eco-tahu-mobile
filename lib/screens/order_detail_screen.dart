@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../models/order.dart';
+import '../config/app_config.dart';
 import '../providers/store_provider.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
@@ -1415,6 +1416,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           itemBuilder: (context, index) {
                             final item = widget.order.items[index];
                             final isLimbah = item.itemType == 'limbah';
+                            final itemImgUrl = AppConfig.fileUrl(item.image);
+                            final fallbackIcon = Icon(
+                              isLimbah ? Icons.grain_rounded : Icons.eco_rounded,
+                              color: isLimbah ? const Color(0xFFD97706) : const Color(0xFF059669),
+                              size: 22,
+                            );
                             return Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
@@ -1422,7 +1429,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   width: 44,
                                   height: 44,
                                   decoration: BoxDecoration(
-                                    color: isLimbah 
+                                    color: isLimbah
                                         ? (context.isDark ? const Color(0xFF78350F).withOpacity(0.3) : const Color(0xFFFEF3C7))
                                         : (context.isDark ? AppTheme.emeraldDarkSoft : const Color(0xFFF0FDF4)),
                                     borderRadius: BorderRadius.circular(12),
@@ -1431,11 +1438,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     ),
                                   ),
                                   alignment: Alignment.center,
-                                  child: Icon(
-                                    isLimbah ? Icons.grain_rounded : Icons.eco_rounded,
-                                    color: isLimbah ? const Color(0xFFD97706) : const Color(0xFF059669),
-                                    size: 22,
-                                  ),
+                                  child: itemImgUrl.isNotEmpty
+                                      ? ClipRRect(
+                                          borderRadius: BorderRadius.circular(11),
+                                          child: Image.network(
+                                            itemImgUrl,
+                                            width: 44,
+                                            height: 44,
+                                            fit: BoxFit.cover,
+                                            cacheWidth: 200,
+                                            errorBuilder: (_, __, ___) => Center(child: fallbackIcon),
+                                          ),
+                                        )
+                                      : fallbackIcon,
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(

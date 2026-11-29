@@ -208,7 +208,7 @@ class CartProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> _pushAddToServer(Product product) async {
+  Future<void> _pushAddToServer(Product product, {int qty = 1}) async {
     final prefs = await SharedPreferences.getInstance();
     final token = await SecureStorageService.readToken();
     final isAdmin = prefs.getBool('is_admin') ?? _isAdminMode;
@@ -218,7 +218,7 @@ class CartProvider extends ChangeNotifier {
       token,
       itemType: product.type,
       itemId: product.id,
-      qty: 1,
+      qty: qty < 1 ? 1 : qty,
     );
     if (!ok) {
       await _setPendingSync(true);
@@ -259,20 +259,30 @@ class CartProvider extends ChangeNotifier {
   }
 
   // Tambah ke keranjang (tersimpan lokal + database)
-  void addToCart(Product product) {
+  void addToCart(Product product, {int qty = 1}) {
     if (_isAdminMode) return;
+    final int addQty = qty < 1 ? 1 : qty;
 
     final existingIndex = _items.indexWhere(
       (item) => item.product.id == product.id && item.product.type == product.type,
     );
     if (existingIndex >= 0) {
-      _items[existingIndex].quantity++;
+      final current = _items[existingIndex];
+      int nextQty = current.quantity + addQty;
+      if (product.stok > 0 && nextQty > product.stok) {
+        nextQty = product.stok;
+      }
+      current.quantity = nextQty;
     } else {
-      _items.add(CartItem(product: product));
+      int initialQty = addQty;
+      if (product.stok > 0 && initialQty > product.stok) {
+        initialQty = product.stok;
+      }
+      _items.add(CartItem(product: product, quantity: initialQty));
     }
     notifyListeners();
     _saveToPrefs();
-    _pushAddToServer(product);
+    _pushAddToServer(product, qty: addQty);
   }
 
   // Hapus dari keranjang
