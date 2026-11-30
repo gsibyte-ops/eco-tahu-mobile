@@ -194,12 +194,14 @@ class _ProductListingScreenState extends State<ProductListingScreen> {
           ),
 
           SafeArea(
+            top: false,
+            bottom: false,
             child: _isLoading
                 ? const ProductGridShimmerSkeleton()
                 : _errorMessage != null
                     ? _buildErrorState()
                     : Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

@@ -227,12 +227,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
       ),
       body: SafeArea(
+        top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
           child: Column(
             children: [
-              const SizedBox(height: 10),
-
               // ================= 1. FOTO PROFIL =================
               Stack(
                 alignment: Alignment.bottomRight,

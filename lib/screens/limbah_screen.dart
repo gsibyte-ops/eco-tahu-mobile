@@ -161,8 +161,9 @@ class _LimbahScreenState extends State<LimbahScreen> {
           ),
 
           SafeArea(
+            top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
               child: Column(
                 children: [
                   // Search Bar Glass

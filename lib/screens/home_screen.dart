@@ -166,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
 
           SafeArea(
+            bottom: false,
             child: _isLoading
                 ? const HomeShimmerSkeleton()
                 : _errorMessage != null
@@ -175,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: context.brandGreen,
                         child: SingleChildScrollView(
                           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                          padding: const EdgeInsets.fromLTRB(18, 6, 18, 14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

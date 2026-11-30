@@ -151,6 +151,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: context.scaffoldBg,
       body: SafeArea(
+        bottom: false,
         child: _isLoading
             ? const ProfileShimmerSkeleton()
             : _token == null || _userData == null
@@ -193,7 +194,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // Konten Scrollable
         SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -718,7 +719,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String? avatarUrl = resolvedAvatar.isNotEmpty ? resolvedAvatar : null;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
       child: Column(
         children: [
           // ================= 1. HEADER PROFIL =================

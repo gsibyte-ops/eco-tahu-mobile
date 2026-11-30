@@ -94,12 +94,13 @@ class _EducationScreenState extends State<EducationScreen> {
           ),
 
           SafeArea(
+            bottom: false,
             child: RefreshIndicator(
               color: const Color(0xFF059669),
               onRefresh: _fetchArticles,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

@@ -49,12 +49,10 @@ class OrderSuccessScreen extends StatelessWidget {
           SafeArea(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+              padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const SizedBox(height: 15),
-
                   // Animated/Glow Checkmark Badge
                   Stack(
                     alignment: Alignment.center,

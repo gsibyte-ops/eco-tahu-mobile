@@ -134,21 +134,30 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final currentIndex = context.watch<NavigationProvider>().currentIndex;
+    final conn = context.watch<ConnectivityProvider>();
+    final cart = context.watch<CartProvider>();
+    final showOfflineBanner =
+        conn.isOffline || conn.justReconnected || cart.hasPendingSync;
 
     return Scaffold(
       backgroundColor: context.scaffoldBg,
       extendBody: true, // Biarkan konten scroll sedikit di balik nav bar kaca
       body: Column(
         children: [
-          // Banner status offline/online global — muncul untuk Guest, Pelanggan, maupun Admin
-          const SafeArea(
-            bottom: false,
-            child: OfflineStatusBanner(),
-          ),
+          // Banner status offline/online global — hanya pasang SafeArea atas saat banner tampil
+          if (showOfflineBanner)
+            const SafeArea(
+              bottom: false,
+              child: OfflineStatusBanner(),
+            ),
           Expanded(
-            child: IndexedStack(
-              index: currentIndex,
-              children: _pages,
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: showOfflineBanner,
+              child: IndexedStack(
+                index: currentIndex,
+                children: _pages,
+              ),
             ),
           ),
         ],
