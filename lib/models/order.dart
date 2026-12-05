@@ -144,11 +144,13 @@ class Order {
     'siap_diambil': 'Pesanan sudah siap diambil di lokasi EcoTahu',
   };
 
+  DateTime get orderDateWib => orderDate.toUtc().add(const Duration(hours: 7));
+
   String get resolvedInvoiceNumber {
     if (nomorInvoice != null && nomorInvoice!.trim().isNotEmpty) {
       return nomorInvoice!.trim();
     }
-    final ym = DateFormat('yyyyMM').format(orderDate);
+    final ym = DateFormat('yyyyMM').format(orderDateWib);
     return 'INV/ET/$ym/${id.toString().padLeft(5, '0')}';
   }
 
@@ -187,11 +189,11 @@ class Order {
     return courierStatusLabels[resolvedStatusKurir] ?? 'Admin sedang menyiapkan pesananmu';
   }
 
-  String get formattedDate => DateFormat('dd MMM yyyy, HH:mm').format(orderDate);
+  String get formattedDate => '${DateFormat('dd MMM yyyy, HH:mm').format(orderDateWib)} WIB';
 
   String get paymentDeadline {
-    final deadline = orderDate.add(const Duration(hours: 24));
-    return DateFormat('dd MMM yyyy, HH:mm').format(deadline);
+    final deadline = orderDateWib.add(const Duration(hours: 24));
+    return '${DateFormat('dd MMM yyyy, HH:mm').format(deadline)} WIB';
   }
 
   Map<String, dynamic> toJson() => {

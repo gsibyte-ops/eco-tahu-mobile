@@ -305,7 +305,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                                                     borderRadius: BorderRadius.circular(5),
                                                   ),
                                                   child: Text(
-                                                    isLimbah ? 'Produk Limbah' : 'Olahan Tahu',
+                                                    isLimbah ? 'Produk Limbah' : 'Produk Tahu',
                                                     style: TextStyle(
                                                       fontSize: 9.5,
                                                       fontWeight: FontWeight.w700,

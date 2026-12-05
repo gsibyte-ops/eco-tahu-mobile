@@ -1590,18 +1590,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                Text(
+                                  hasKodeUnik ? 'Total Transfer (Tepat Hingga 3 Digit Akhir)' : 'Total Transfer',
+                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11),
+                                ),
+                                const SizedBox(height: 6),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          hasKodeUnik ? 'Total Transfer (Tepat Hingga 3 Digit Akhir)' : 'Total Transfer',
-                                          style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Row(
+                                    Expanded(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           crossAxisAlignment: CrossAxisAlignment.center,
                                           children: [
@@ -1627,18 +1629,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                               ),
                                           ],
                                         ),
-                                      ],
+                                      ),
                                     ),
+                                    const SizedBox(width: 10),
                                     InkWell(
                                       onTap: () => _copyToClipboard(widget.order.totalPrice.toString(), 'Nominal Transfer'),
+                                      borderRadius: BorderRadius.circular(8),
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.2),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                                        ),
                                         child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Icon(Icons.copy_rounded, color: Colors.white, size: 12),
                                             SizedBox(width: 4),
-                                            Text('Salin Nominal', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
+                                            Text('Salin Nominal', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
                                           ],
                                         ),
                                       ),

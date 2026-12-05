@@ -413,50 +413,104 @@ class _TransferPaymentScreenState extends State<TransferPaymentScreen> {
                         ],
                       ),
                       Divider(color: Colors.white.withValues(alpha: 0.2), height: 30),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Column(
+                      Builder(
+                        builder: (_) {
+                          final formatted = formatCurrency(widget.order.totalPrice);
+                          final hasKodeUnik = widget.order.kodeUnik > 0 && formatted.length > 3;
+                          final head = hasKodeUnik ? formatted.substring(0, formatted.length - 3) : formatted;
+                          final tail = hasKodeUnik ? formatted.substring(formatted.length - 3) : '';
+                          return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Total Pembayaran',
-                                style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12),
+                                hasKodeUnik ? 'Total Transfer (Tepat Hingga 3 Digit Akhir)' : 'Total Pembayaran',
+                                style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                formatCurrency(widget.order.totalPrice),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 22,
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment: CrossAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            head,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 22,
+                                            ),
+                                          ),
+                                          if (hasKodeUnik)
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFFCD34D),
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                tail,
+                                                style: const TextStyle(
+                                                  color: Color(0xFF0F172A),
+                                                  fontWeight: FontWeight.w900,
+                                                  fontSize: 22,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      onTap: () => _copyToClipboard(widget.order.totalPrice.toString(), 'Nominal Transfer'),
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.2),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.copy_rounded, color: Colors.white, size: 12),
+                                            SizedBox(width: 4),
+                                            Text('Salin Nominal', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (hasKodeUnik) ...[
+                                const SizedBox(height: 10),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    'Termasuk Kode Unik +Rp ${widget.order.kodeUnik}. Transfer persis sesuai nominal (jangan dibulatkan) agar pembayaran cepat diverifikasi admin.',
+                                    style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 11, height: 1.35),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
-                          ),
-                          Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () => _copyToClipboard(widget.order.totalPrice.toString(), 'Nominal Transfer'),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Row(
-                                  children: [
-                                    Icon(Icons.copy_rounded, color: Colors.white70, size: 12),
-                                    SizedBox(width: 4),
-                                    Text('Salin Nominal', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                          );
+                        },
                       ),
                     ],
                   ),
