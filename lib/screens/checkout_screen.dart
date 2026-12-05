@@ -986,6 +986,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               );
                             }).toList(),
                           ),
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              color: context.isDark
+                                  ? const Color(0xFF0C4A6E).withValues(alpha: 0.35)
+                                  : const Color(0xFFF0F9FF),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: context.isDark
+                                    ? const Color(0xFF38BDF8).withValues(alpha: 0.35)
+                                    : const Color(0xFFBAE6FD),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(Icons.verified_user_outlined, size: 17, color: Color(0xFF0284C7)),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Kode Unik Verifikasi (ala Flip): Sistem otomatis menambahkan 3 digit kode unik (Rp 101–999) pada total transfer agar pembayaranmu cepat dikenali admin.',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      height: 1.35,
+                                      color: context.isDark ? const Color(0xFFBAE6FD) : const Color(0xFF0369A1),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ],

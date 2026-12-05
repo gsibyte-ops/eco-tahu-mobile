@@ -28,7 +28,7 @@ class OrderItem {
       return double.tryParse(val.toString())?.toInt() ?? 0;
     }
 
-    String rawType = (json['item_type'] ?? json['itemType'] ?? '').toString().toLowerCase();
+    String rawType = (json['jenis_produk'] ?? json['item_type'] ?? json['itemType'] ?? '').toString().toLowerCase();
     String cleanType = rawType.contains('limbah') ? 'limbah' : 'tahu';
     final int unitPrice = parseToInt(json['harga_satuan'] ?? json['harga'] ?? json['price']);
     final int itemQty = parseToInt(json['jumlah'] ?? json['qty'] ?? 1);
@@ -36,6 +36,9 @@ class OrderItem {
     final dynamic rawImg = json['gambar_url'] ??
         json['gambar'] ??
         json['image'] ??
+        (json['produk'] is Map
+            ? (json['produk']['gambar_url'] ?? json['produk']['gambar'])
+            : null) ??
         (json['item'] is Map
             ? (json['item']['gambar_url'] ?? json['item']['gambar'])
             : null);
@@ -46,7 +49,7 @@ class OrderItem {
 
     return OrderItem(
       id: parseToInt(json['id']),
-      itemId: parseToInt(json['item_id'] ?? json['itemId'] ?? json['produk_id']),
+      itemId: parseToInt(json['produk_id'] ?? json['item_id'] ?? json['itemId']),
       itemType: cleanType,
       name: (json['nama_item'] ?? json['nama'] ?? json['name'] ?? 'Produk').toString(),
       qty: itemQty > 0 ? itemQty : 1,
@@ -71,14 +74,18 @@ class OrderItem {
 class Order {
   final int id;
   final String orderNumber;
-  final String productName; 
+  final String? nomorInvoice;
+  final String productName;
   final int quantity;
   final int subtotal;
   final int discount;
   final int shippingCost;
+  final int kodeUnik;
   final int totalPrice;
   final String paymentMethod;
+  final String paymentStatus;
   final String? bankTujuan;
+  final String? vaNumber;
   final String pickupMethod;
   final DateTime orderDate;
   String status;
@@ -93,19 +100,24 @@ class Order {
   String? phone;
   double? latitude;
   double? longitude;
+  String? invoicePdfUrl;
   final List<OrderItem> items;
 
   Order({
     required this.id,
     required this.orderNumber,
+    this.nomorInvoice,
     required this.productName,
     required this.quantity,
     required this.subtotal,
     this.discount = 0,
     required this.shippingCost,
+    this.kodeUnik = 0,
     required this.totalPrice,
     required this.paymentMethod,
+    this.paymentStatus = 'pending',
     this.bankTujuan,
+    this.vaNumber,
     required this.pickupMethod,
     required this.orderDate,
     this.status = 'Pending',
@@ -120,16 +132,27 @@ class Order {
     this.phone,
     this.latitude,
     this.longitude,
+    this.invoicePdfUrl,
     this.items = const [],
   });
 
   static const Map<String, String> courierStatusLabels = {
-    'menyiapkan': 'Admin sedang menyiapkan pesanan',
+    'menyiapkan': 'Admin sedang menyiapkan pesananmu',
     'menuju_lokasi': 'Kurir sedang dalam perjalanan menuju lokasimu',
-    'hampir_sampai': 'Kurir sudah dekat di sekitar lokasimu (±5 menit lagi)',
+    'hampir_sampai': 'Kurir sudah dekat di sekitar lokasimu',
     'sudah_di_lokasi': 'Kurir sudah tiba di lokasi tujuan',
     'siap_diambil': 'Pesanan sudah siap diambil di lokasi EcoTahu',
   };
+
+  String get resolvedInvoiceNumber {
+    if (nomorInvoice != null && nomorInvoice!.trim().isNotEmpty) {
+      return nomorInvoice!.trim();
+    }
+    final ym = DateFormat('yyyyMM').format(orderDate);
+    return 'INV/ET/$ym/${id.toString().padLeft(5, '0')}';
+  }
+
+  int get nominalAsli => (totalPrice - kodeUnik) < 0 ? 0 : (totalPrice - kodeUnik);
 
   bool get isPickupOrder => pickupMethod.toLowerCase().contains('ambil');
 
@@ -161,11 +184,11 @@ class Order {
     if (statusKurir != null && courierStatusLabels.containsKey(statusKurir)) {
       return courierStatusLabels[statusKurir!]!;
     }
-    return courierStatusLabels[resolvedStatusKurir] ?? 'Admin sedang menyiapkan pesanan';
+    return courierStatusLabels[resolvedStatusKurir] ?? 'Admin sedang menyiapkan pesananmu';
   }
 
   String get formattedDate => DateFormat('dd MMM yyyy, HH:mm').format(orderDate);
-  
+
   String get paymentDeadline {
     final deadline = orderDate.add(const Duration(hours: 24));
     return DateFormat('dd MMM yyyy, HH:mm').format(deadline);
@@ -174,14 +197,18 @@ class Order {
   Map<String, dynamic> toJson() => {
         'id': id,
         'orderNumber': orderNumber,
+        'nomorInvoice': nomorInvoice,
         'productName': productName,
         'quantity': quantity,
         'subtotal': subtotal,
         'discount': discount,
         'shippingCost': shippingCost,
+        'kodeUnik': kodeUnik,
         'totalPrice': totalPrice,
         'paymentMethod': paymentMethod,
+        'paymentStatus': paymentStatus,
         'bankTujuan': bankTujuan,
+        'vaNumber': vaNumber,
         'pickupMethod': pickupMethod,
         'orderDate': orderDate.toIso8601String(),
         'status': status,
@@ -196,6 +223,7 @@ class Order {
         'phone': phone,
         'latitude': latitude,
         'longitude': longitude,
+        'invoicePdfUrl': invoicePdfUrl,
         'items': items.map((i) => i.toJson()).toList(),
       };
 
@@ -220,14 +248,18 @@ class Order {
       return Order(
         id: json['id'] ?? 0,
         orderNumber: json['orderNumber'],
+        nomorInvoice: json['nomorInvoice']?.toString(),
         productName: json['productName'],
         quantity: json['quantity'],
         subtotal: json['subtotal'] ?? 0,
         discount: json['discount'] ?? json['diskon'] ?? 0,
         shippingCost: json['shippingCost'] ?? 0,
+        kodeUnik: parseToInt(json['kodeUnik'] ?? json['kode_unik']),
         totalPrice: json['totalPrice'] ?? 0,
         paymentMethod: json['paymentMethod'],
+        paymentStatus: json['paymentStatus']?.toString() ?? 'pending',
         bankTujuan: json['bankTujuan'],
+        vaNumber: json['vaNumber']?.toString(),
         pickupMethod: json['pickupMethod'],
         orderDate: DateTime.parse(json['orderDate']),
         status: json['status'] ?? 'Pending',
@@ -242,6 +274,7 @@ class Order {
         phone: json['phone'],
         latitude: parseToDouble(json['latitude']),
         longitude: parseToDouble(json['longitude']),
+        invoicePdfUrl: json['invoicePdfUrl']?.toString(),
         items: parsedItems,
       );
     }
@@ -260,17 +293,21 @@ class Order {
     return Order(
       id: json['id'] ?? 0,
       orderNumber: json['kode_pesanan'] ?? json['kode'] ?? '-',
+      nomorInvoice: (json['invoice_number'] ?? json['nomor_invoice'])?.toString(),
       productName: prodName,
       quantity: totalQty > 0 ? totalQty : 1,
       subtotal: parseToInt(json['subtotal']),
       discount: parseToInt(json['diskon'] ?? json['discount']),
       shippingCost: parseToInt(json['ongkir']),
+      kodeUnik: parseToInt(json['kode_unik']),
       totalPrice: parseToInt(json['total_harga']),
       paymentMethod: json['payment_method'] ?? 'COD',
+      paymentStatus: json['payment_status']?.toString() ?? 'pending',
       bankTujuan: json['bank_tujuan'],
+      vaNumber: json['va_number']?.toString(),
       pickupMethod: json['delivery_type'] == 'pickup' ? 'Ambil di Tempat' : 'Diantar',
-      orderDate: json['tanggal_order'] != null 
-          ? DateTime.parse(json['tanggal_order']) 
+      orderDate: json['tanggal_order'] != null
+          ? DateTime.parse(json['tanggal_order'])
           : DateTime.now(),
       status: json['order_status'] ?? json['status'] ?? 'Pending',
       estimasiMenit: parseToInt(json['estimasi_menit']) > 0 ? parseToInt(json['estimasi_menit']) : null,
@@ -280,9 +317,10 @@ class Order {
       address: json['alamat_pengiriman'] ?? json['alamat'],
       notes: json['catatan'],
       customerName: json['nama_penerima'] ?? json['nama'] ?? json['user']?['username'],
-      phone: json['telepon_penerima'] ?? json['telepon'] ?? json['no_hp'] ?? json['user']?['phone'],
-      latitude: parseToDouble(json['latitude'] ?? json['lat']),
-      longitude: parseToDouble(json['longitude'] ?? json['lng']),
+      phone: json['no_telepon_penerima'] ?? json['telepon_penerima'] ?? json['telepon'] ?? json['no_hp'] ?? json['user']?['phone'],
+      latitude: parseToDouble(json['lat_tujuan'] ?? json['latitude'] ?? json['lat']),
+      longitude: parseToDouble(json['lng_tujuan'] ?? json['longitude'] ?? json['lng']),
+      invoicePdfUrl: json['invoice_pdf_url']?.toString(),
       items: parsedItems,
     );
   }

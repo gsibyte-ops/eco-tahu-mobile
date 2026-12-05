@@ -14,6 +14,7 @@ import '../services/api_service.dart';
 import '../utils/media_validator.dart';
 import '../widgets/auth_guard.dart';
 import '../services/secure_storage_service.dart';
+import 'invoice_screen.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final Order order;
@@ -1202,12 +1203,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       namaBank = widget.order.paymentMethod.split('(')[1].replaceAll(')', '');
     }
 
-    String nomorVA = "8888";
-    if (widget.order.orderNumber.length >= 8) {
-      nomorVA += widget.order.orderNumber.substring(widget.order.orderNumber.length - 8);
-    } else {
-      nomorVA += widget.order.orderNumber;
-    }
+    String nomorVA = (widget.order.vaNumber != null && widget.order.vaNumber!.isNotEmpty)
+        ? widget.order.vaNumber!
+        : (widget.order.orderNumber.length >= 8
+            ? '8888${widget.order.orderNumber.substring(widget.order.orderNumber.length - 8)}'
+            : '8888${widget.order.orderNumber}');
 
     return Scaffold(
       backgroundColor: context.scaffoldBg,
@@ -1240,6 +1240,29 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: context.textPrimary),
         ),
         centerTitle: true,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => InvoiceScreen(order: widget.order)),
+                );
+              },
+              icon: Icon(Icons.receipt_long_rounded, size: 17, color: context.brandGreen),
+              label: Text(
+                'Invoice',
+                style: TextStyle(color: context.brandGreen, fontWeight: FontWeight.w800, fontSize: 12.5),
+              ),
+              style: TextButton.styleFrom(
+                backgroundColor: context.tahuTagBg,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+          ),
+        ],
       ),
       body: Stack(
         children: [
@@ -1274,7 +1297,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             child: Column(
               children: [
-                // ================= 1. HEADER STATUS CARD =================
+                // 1. HEADER STATUS CARD
                 _buildGlassCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1285,7 +1308,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Nomor Pesanan', style: TextStyle(color: context.textSecondary, fontSize: 11)),
+                              Text(
+                                'No. Invoice: ${widget.order.resolvedInvoiceNumber}',
+                                style: TextStyle(color: context.brandGreen, fontSize: 11, fontWeight: FontWeight.w700),
+                              ),
                               const SizedBox(height: 2),
                               Text(
                                 widget.order.orderNumber,
@@ -1317,14 +1343,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // ================= 1B. STATUS KURIR & ESTIMASI TIBA =================
+                // 1B. STATUS KURIR & ESTIMASI TIBA
                 if (widget.order.status.toLowerCase() == 'diproses' ||
                     widget.order.status.toLowerCase() == 'dikirim') ...[
                   _buildCourierEtaCard(context),
                   const SizedBox(height: 16),
                 ],
 
-                // ================= 2. LACAK KURIR SHORTCUT (IF DIKIRIM) =================
+                // 2. LACAK KURIR SHORTCUT (IF DIKIRIM)
                 if (isDikirim) ...[
                   Container(
                     width: double.infinity,
@@ -1359,7 +1385,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   const SizedBox(height: 16),
                 ],
 
-                // ================= 3. INFO PENGIRIMAN =================
+                // 3. INFO PENGIRIMAN
                 _buildGlassCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1394,7 +1420,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // ================= 4. ITEM PESANAN =================
+                // 4. ITEM PESANAN
                 _buildGlassCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1491,7 +1517,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // ================= 5. VIRTUAL ACCOUNT CARD (FOR TRANSFER) =================
+                // 5. VIRTUAL ACCOUNT CARD (FOR TRANSFER)
                 if (isTransfer && widget.order.status != 'Dibatalkan' && widget.order.status != 'Selesai') ...[
                   Container(
                     width: double.infinity,
@@ -1555,32 +1581,88 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ],
                         ),
                         Divider(color: Colors.white.withValues(alpha: 0.25), height: 26),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
+                        Builder(
+                          builder: (_) {
+                            final formatted = formatCurrency(widget.order.totalPrice);
+                            final hasKodeUnik = widget.order.kodeUnik > 0 && formatted.length > 3;
+                            final head = hasKodeUnik ? formatted.substring(0, formatted.length - 3) : formatted;
+                            final tail = hasKodeUnik ? formatted.substring(formatted.length - 3) : '';
+                            return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Total Transfer', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 11)),
-                                const SizedBox(height: 2),
-                                Text(formatCurrency(widget.order.totalPrice), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 20)),
-                              ],
-                            ),
-                            InkWell(
-                              onTap: () => _copyToClipboard(widget.order.totalPrice.toString(), 'Nominal'),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
-                                child: const Row(
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Icon(Icons.copy_rounded, color: Colors.white70, size: 11),
-                                    SizedBox(width: 4),
-                                    Text('Salin Nominal', style: TextStyle(color: Colors.white70, fontSize: 10)),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          hasKodeUnik ? 'Total Transfer (Tepat Hingga 3 Digit Akhir)' : 'Total Transfer',
+                                          style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment: CrossAxisAlignment.center,
+                                          children: [
+                                            Text(
+                                              head,
+                                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 21),
+                                            ),
+                                            if (hasKodeUnik)
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFFFCD34D),
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  tail,
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF0F172A),
+                                                    fontWeight: FontWeight.w900,
+                                                    fontSize: 21,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                    InkWell(
+                                      onTap: () => _copyToClipboard(widget.order.totalPrice.toString(), 'Nominal Transfer'),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)),
+                                        child: const Row(
+                                          children: [
+                                            Icon(Icons.copy_rounded, color: Colors.white, size: 12),
+                                            SizedBox(width: 4),
+                                            Text('Salin Nominal', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
-                              ),
-                            ),
-                          ],
+                                if (hasKodeUnik) ...[
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      'Termasuk Kode Unik +Rp ${widget.order.kodeUnik}. Transfer persis sesuai nominal (jangan dibulatkan) agar pembayaran cepat diverifikasi admin.',
+                                      style: const TextStyle(color: Colors.white, fontSize: 11, height: 1.35),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -1670,7 +1752,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   const SizedBox(height: 16),
                 ],
 
-                // ================= 6. RINGKASAN PEMBAYARAN =================
+                // 6. RINGKASAN PEMBAYARAN
                 _buildGlassCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1704,6 +1786,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ],
                       const SizedBox(height: 8),
                       _buildDetailRow('Biaya Pengiriman (Ongkir)', formatCurrency(widget.order.shippingCost)),
+                      if (widget.order.kodeUnik > 0) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Kode Unik Verifikasi (Flip)',
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0284C7)),
+                            ),
+                            Text(
+                              '+${formatCurrency(widget.order.kodeUnik)}',
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0284C7)),
+                            ),
+                          ],
+                        ),
+                      ],
                       Divider(height: 22, color: context.border),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1715,12 +1813,34 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => InvoiceScreen(order: widget.order)),
+                            );
+                          },
+                          icon: Icon(Icons.receipt_long_rounded, size: 18, color: context.brandGreen),
+                          label: Text(
+                            'Lihat & Unduh Invoice Resmi (PDF)',
+                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: context.brandGreen),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: context.brandGreen.withValues(alpha: 0.5)),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 24),
 
-                // ================= 7. ACTION BUTTONS =================
+                // 7. ACTION BUTTONS
                 if (isSelesai) ...[
                   if (widget.order.items.length > 1) ...[
                     Align(

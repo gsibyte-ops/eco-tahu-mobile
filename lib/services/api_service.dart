@@ -36,7 +36,7 @@ class ApiService {
     return 'Terjadi kesalahan koneksi: $e';
   }
 
-  // === FUNGSI LOGIN ===
+  // FUNGSI LOGIN
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
       final response = await _post(
@@ -60,7 +60,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI REGISTER ===
+  // FUNGSI REGISTER
   Future<Map<String, dynamic>> register({
     required String name,
     required String email,
@@ -96,7 +96,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI LOGIN / REGISTER GOOGLE ===
+  // FUNGSI LOGIN / REGISTER GOOGLE
   Future<Map<String, dynamic>> loginWithGoogle({
     String? idToken,
     String? accessToken,
@@ -131,7 +131,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI LUPA PASSWORD ===
+  // FUNGSI LUPA PASSWORD
   Future<Map<String, dynamic>> forgotPassword(String email) async {
     try {
       final response = await _post(
@@ -155,7 +155,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI RESET PASSWORD ===
+  // FUNGSI RESET PASSWORD
   Future<Map<String, dynamic>> resetPassword({
     required String email,
     required String token,
@@ -189,12 +189,12 @@ class ApiService {
     }
   }
 
-  // === FUNGSI GET PRODUK TAHU (OFFLINE-FIRST CACHE FALLBACK) ===
+  // FUNGSI GET PRODUK TAHU (UNIFIED /api/produk?jenis=tahu + OFFLINE CACHE)
   Future<List<Product>> getProducts([String? token]) async {
     try {
       Map<String, String> headers = {'Accept': 'application/json'};
       if (token != null && token.isNotEmpty) headers['Authorization'] = 'Bearer $token';
-      final response = await _get(Uri.parse('$baseUrl/produk-tahu'), headers: headers);
+      final response = await _get(Uri.parse('$baseUrl/produk?jenis=tahu'), headers: headers);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         List results = data['data'] ?? [];
@@ -215,11 +215,11 @@ class ApiService {
     }
   }
 
-  // === FUNGSI GET PRODUK LIMBAH (OFFLINE-FIRST CACHE FALLBACK) ===
+  // FUNGSI GET PRODUK LIMBAH (UNIFIED /api/produk?jenis=limbah + OFFLINE CACHE)
   Future<List<Limbah>> getLimbah() async {
     try {
       final response = await _get(
-        Uri.parse('$baseUrl/limbah'),
+        Uri.parse('$baseUrl/produk?jenis=limbah'),
         headers: {'Accept': 'application/json'},
       );
 
@@ -243,7 +243,30 @@ class ApiService {
     }
   }
 
-  // === FUNGSI GET ARTIKEL EDUKASI (OFFLINE-FIRST CACHE FALLBACK) ===
+  // FUNGSI GET INVOICE RESMI & SIGNED PDF URL
+  Future<Map<String, dynamic>> getOrderInvoice({
+    required String token,
+    required int orderId,
+  }) async {
+    try {
+      final response = await _get(
+        Uri.parse('$baseUrl/pesanan/$orderId/invoice'),
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['status'] == 'success') {
+        return {'success': true, 'data': data['data']};
+      }
+      return {'success': false, 'message': data['message'] ?? 'Gagal memuat invoice'};
+    } catch (e) {
+      return {'success': false, 'message': _formatError(e)};
+    }
+  }
+
+  // FUNGSI GET ARTIKEL EDUKASI (OFFLINE-FIRST CACHE FALLBACK)
   Future<List<Article>> getArticles([String? token]) async {
     try {
       final headers = <String, String>{'Accept': 'application/json'};
@@ -275,7 +298,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI LIKE ARTIKEL EDUKASI ===
+  // FUNGSI LIKE ARTIKEL EDUKASI
   Future<Map<String, dynamic>> toggleArticleLike(String token, int articleId) async {
     try {
       final response = await _post(
@@ -303,7 +326,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI GET RESEP OLAHAN TAHU (OFFLINE-FIRST CACHE FALLBACK) ===
+  // FUNGSI GET RESEP OLAHAN TAHU (OFFLINE-FIRST CACHE FALLBACK)
   Future<List<Recipe>> getRecipes([String? token]) async {
     try {
       final headers = <String, String>{'Accept': 'application/json'};
@@ -335,7 +358,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI LIKE RESEP OLAHAN TAHU ===
+  // FUNGSI LIKE RESEP OLAHAN TAHU
   Future<Map<String, dynamic>> toggleRecipeLike(String token, int recipeId) async {
     try {
       final response = await _post(
@@ -363,7 +386,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI GET PROFIL USER (OFFLINE-FIRST CACHE FALLBACK) ===
+  // FUNGSI GET PROFIL USER (OFFLINE-FIRST CACHE FALLBACK)
   Future<Map<String, dynamic>?> getUserProfile(String token) async {
     try {
       final response = await _get(
@@ -388,7 +411,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI UPDATE PROFIL ===
+  // FUNGSI UPDATE PROFIL
   Future<Map<String, dynamic>> updateProfile({
     required String token,
     required String name,
@@ -434,7 +457,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI GANTI PASSWORD ===
+  // FUNGSI GANTI PASSWORD
   Future<Map<String, dynamic>> changePassword({
     required String token,
     required String currentPassword,
@@ -471,7 +494,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI HAPUS AKUN ===
+  // FUNGSI HAPUS AKUN
   Future<Map<String, dynamic>> deleteAccount({
     required String token,
     required String password,
@@ -499,7 +522,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI LOGOUT ===
+  // FUNGSI LOGOUT
   Future<bool> logout(String token) async {
     try {
       final response = await _post(
@@ -512,7 +535,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI CEK PROMO ORDER PERTAMA ===
+  // FUNGSI CEK PROMO ORDER PERTAMA
   Future<Map<String, dynamic>?> checkFirstOrderPromo({
     required String token,
     required int subtotal,
@@ -542,7 +565,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI GET RIWAYAT PESANAN (OFFLINE-FIRST CACHE FALLBACK) ===
+  // FUNGSI GET RIWAYAT PESANAN (OFFLINE-FIRST CACHE FALLBACK)
   Future<List<dynamic>?> getOrders(String token) async {
     try {
       final response = await _get(
@@ -568,7 +591,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI MEMBUAT PESANAN ===
+  // FUNGSI MEMBUAT PESANAN
   Future<Map<String, dynamic>> createOrder({
     required String token, 
     required String kodePesanan, 
@@ -621,7 +644,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI BATALKAN PESANAN ===
+  // FUNGSI BATALKAN PESANAN
   Future<Map<String, dynamic>> cancelOrder({
     required String token,
     required dynamic pesananId,
@@ -658,7 +681,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI UPLOAD BUKTI TRANSFER ===
+  // FUNGSI UPLOAD BUKTI TRANSFER
   Future<Map<String, dynamic>> uploadBuktiTransfer({
     required String token,
     required dynamic pesananId,
@@ -696,7 +719,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI TOKO & ONGKIR (OFFLINE-FIRST CACHE FALLBACK) ===
+  // FUNGSI TOKO & ONGKIR (OFFLINE-FIRST CACHE FALLBACK)
   Future<Map<String, dynamic>?> getTokoInfo() async {
     try {
       final response = await _get(
@@ -736,7 +759,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI NOTIFIKASI (OFFLINE-FIRST CACHE FALLBACK) ===
+  // FUNGSI NOTIFIKASI (OFFLINE-FIRST CACHE FALLBACK)
   Future<Map<String, dynamic>> getNotifications(String token, {bool useCacheOnError = true}) async {
     try {
       final response = await _get(
@@ -817,7 +840,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI ULASAN / REVIEWS ===
+  // FUNGSI ULASAN / REVIEWS
   Future<List<ReviewModel>> getReviews(String itemType, int itemId) async {
     try {
       final response = await _get(
@@ -908,7 +931,7 @@ class ApiService {
     }
   }
 
-  // === FUNGSI TRACKING KURIR ===
+  // FUNGSI TRACKING KURIR
   Future<Map<String, dynamic>?> getOrderTracking(String token, dynamic pesananId) async {
     try {
       final response = await _get(
@@ -924,7 +947,7 @@ class ApiService {
     }
   }
 
-  // === ADMIN DASHBOARD OVERVIEW (READ-ONLY + OFFLINE CACHE) ===
+  // ADMIN DASHBOARD OVERVIEW (READ-ONLY + OFFLINE CACHE)
   Future<Map<String, dynamic>> getAdminOverview(String token) async {
     try {
       final response = await _get(
@@ -975,7 +998,7 @@ class ApiService {
     }
   }
 
-  // === KERANJANG PERSISTENT API ===
+  // KERANJANG PERSISTENT API
   Future<List<Map<String, dynamic>>?> getCart(String token) async {
     try {
       final response = await _get(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/order.dart';
 import '../theme/app_theme.dart';
 import 'order_detail_screen.dart';
+import 'invoice_screen.dart';
 import '../services/api_service.dart';
 import '../services/local_cache_service.dart';
 import '../widgets/offline_banner.dart';
@@ -544,7 +545,10 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Nomor Pesanan', style: TextStyle(color: context.textSecondary, fontSize: 11)),
+                        Text(
+                          order.resolvedInvoiceNumber,
+                          style: TextStyle(color: context.brandGreen, fontSize: 10.5, fontWeight: FontWeight.w700),
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           order.orderNumber,
@@ -612,13 +616,31 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                         ],
                       ),
                     ),
-                    Text(
-                      formatCurrency(order.totalPrice),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                        color: context.brandGreen,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          formatCurrency(order.totalPrice),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                            color: context.brandGreen,
+                          ),
+                        ),
+                        if (order.kodeUnik > 0)
+                          Container(
+                            margin: const EdgeInsets.only(top: 3),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Text(
+                              'Kode +${order.kodeUnik}',
+                              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF0284C7)),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),
@@ -702,8 +724,24 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                         ),
                         child: const Text('Batalkan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                     ],
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => InvoiceScreen(order: order)),
+                        );
+                      },
+                      icon: Icon(Icons.receipt_long_rounded, size: 14, color: context.brandGreen),
+                      label: Text('Invoice', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.brandGreen)),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: context.brandGreen.withValues(alpha: 0.45)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Container(
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
